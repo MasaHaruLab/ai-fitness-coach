@@ -1,0 +1,572 @@
+<file>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>教练</title>
+    <style>
+        :root {
+            --bg-primary: #f5f5f0;
+            --bg-secondary: #ffffff;
+            --text-primary: #333333;
+            --text-secondary: #666666;
+            --accent: #3BA7C9;
+            --accent-light: #a8d8e8;
+            --bubble-user: #3BA7C9;
+            --bubble-coach: #f0f0e8;
+            --shadow: rgba(0, 0, 0, 0.1);
+            --border-radius: 16px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-primary: #1a1a1a;
+                --bg-secondary: #2d2d2d;
+                --text-primary: #f0f0f0;
+                --text-secondary: #b0b0b0;
+                --accent: #5db8d3;
+                --accent-light: #2a7a8e;
+                --bubble-user: #5db8d3;
+                --bubble-coach: #3a3a3a;
+                --shadow: rgba(0, 0, 0, 0.3);
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            background-color: var(--bg-secondary);
+            padding: 12px 16px;
+            box-shadow: 0 2px 8px var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .top-bar h1 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .brief-toggle {
+            background: none;
+            border: none;
+            color: var(--accent);
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .brief-toggle::after {
+            content: "▾";
+            transition: transform 0.3s;
+        }
+
+        .brief-toggle.expanded::after {
+            transform: rotate(180deg);
+        }
+
+        .brief-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            white-space: pre-line;
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .brief-content.expanded {
+            max-height: 200px;
+            padding-top: 8px;
+        }
+
+        /* Chat Area */
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            padding-bottom: 80px;
+        }
+
+        .message {
+            display: flex;
+            margin-bottom: 16px;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.coach {
+            justify-content: flex-start;
+        }
+
+        .bubble {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 2px 4px var(--shadow);
+            word-wrap: break-word;
+        }
+
+        .bubble.user {
+            background-color: var(--bubble-user);
+            color: white;
+        }
+
+        .bubble.coach {
+            background-color: var(--bubble-coach);
+        }
+
+        .bubble img {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 8px;
+            margin-top: 8px;
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 4px;
+            padding: 12px 16px;
+            background-color: var(--bubble-coach);
+            border-radius: var(--border-radius);
+            box-shadow: 0 2px 4px var(--shadow);
+        }
+
+        .typing-indicator span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--accent);
+            animation: pulse 1.4s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes pulse {
+            0%, 60%, 100% { opacity: 0.3; }
+            30% { opacity: 1; }
+        }
+
+        /* Input Bar */
+        .input-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: var(--bg-secondary);
+            padding: 12px 16px;
+            padding-bottom: env(safe-area-inset-bottom, 0);
+            box-shadow: 0 -2px 8px var(--shadow);
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .photo-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--accent);
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 10px 16px;
+            border: 1px solid var(--accent-light);
+            border-radius: 20px;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 16px;
+            outline: none;
+        }
+
+        .send-btn {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .send-btn:active {
+            background-color: var(--accent-light);
+        }
+
+        /* Login Overlay */
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+        }
+
+        .login-overlay.active {
+            display: flex;
+        }
+
+        .login-panel {
+            background-color: var(--bg-secondary);
+            padding: 24px;
+            border-radius: var(--border-radius);
+            width: 90%;
+            max-width: 320px;
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        .login-panel h2 {
+            margin-bottom: 16px;
+            font-size: 20px;
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--accent-light);
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .login-btn {
+            width: 100%;
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .login-btn:active {
+            background-color: var(--accent-light);
+        }
+
+        .error-message {
+            color: #e74c3c;
+            text-align: center;
+            margin-top: 8px;
+            font-size: 14px;
+            height: 20px;
+        }
+
+        .shake {
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Top Bar -->
+    <div class="top-bar">
+        <h1>教练</h1>
+        <button class="brief-toggle" id="briefToggle">今日简报 ▾</button>
+        <div class="brief-content" id="briefContent"></div>
+    </div>
+
+    <!-- Chat Container -->
+    <div class="chat-container" id="chatContainer">
+        <div class="typing-indicator" id="typingIndicator">
+            <span></span>
+            <span></span>
+            <span></span>
+            <span style="margin-left: 8px;">教练输入中...</span>
+        </div>
+    </div>
+
+    <!-- Input Bar -->
+    <div class="input-bar">
+        <button class="photo-btn" id="photoBtn">📷</button>
+        <input type="file" id="photoInput" accept="image/*" capture="environment" style="display: none;">
+        <input type="text" class="message-input" id="messageInput" placeholder="输入消息...">
+        <button class="send-btn" id="sendBtn">发送</button>
+    </div>
+
+    <!-- Login Overlay -->
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-panel">
+            <h2>请输入口令</h2>
+            <input type="password" class="login-input" id="passphraseInput" placeholder="口令">
+            <button class="login-btn" id="loginBtn">进门</button>
+            <div class="error-message" id="errorMessage"></div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const chatContainer = document.getElementById('chatContainer');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const photoBtn = document.getElementById('photoBtn');
+        const photoInput = document.getElementById('photoInput');
+        const briefToggle = document.getElementById('briefToggle');
+        const briefContent = document.getElementById('briefContent');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const loginOverlay = document.getElementById('loginOverlay');
+        const passphraseInput = document.getElementById('passphraseInput');
+        const loginBtn = document.getElementById('loginBtn');
+        const errorMessage = document.getElementById('errorMessage');
+
+        // State
+        let isLoggedIn = false;
+        let history = [];
+
+        // Initialize
+        async function init() {
+            try {
+                const state = await fetchState();
+                if (state.error === "未登录") {
+                    showLoginOverlay();
+                } else {
+                    isLoggedIn = true;
+                    loadState(state);
+                }
+            } catch (error) {
+                showError("网络错误，请重试");
+            }
+        }
+
+        // Fetch API state
+        async function fetchState() {
+            const response = await fetch('/api/state');
+            // 401 = 未登录,是正常信号,交给 init 弹口令框;其余非 200 才是真错误
+            if (!response.ok && response.status !== 401) {
+                throw new Error('Network error');
+            }
+            return await response.json();
+        }
+
+        // Load state into UI
+        function loadState(state) {
+            briefContent.textContent = state.brief + '\n\n' + state.today_log;
+            history = state.history;
+            renderHistory();
+            scrollToBottom();
+        }
+
+        // Render chat history
+        function renderHistory() {
+            chatContainer.innerHTML = '';
+            history.forEach(msg => {
+                addMessage(msg.role, msg.text, false);
+            });
+        }
+
+        // Add message to chat
+        function addMessage(role, text, animate = true) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+            
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            bubble.textContent = text;
+            
+            messageDiv.appendChild(bubble);
+            chatContainer.appendChild(messageDiv);
+            
+            if (animate) {
+                scrollToBottom();
+            }
+        }
+
+        // Send text message
+        async function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+            
+            messageInput.value = '';
+            addMessage('user', text);
+            
+            showTypingIndicator();
+            
+            try {
+                const response = await fetch('/api/message', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+                
+                if (!response.ok) throw new Error('Network error');
+                const data = await response.json();
+                
+                hideTypingIndicator();
+                addMessage('coach', data.reply);
+            } catch (error) {
+                hideTypingIndicator();
+                addMessage('coach', '网络打了个盹,再试一次');
+            }
+        }
+
+        // Send photo
+        async function sendPhoto(file) {
+            const formData = new FormData();
+            formData.append('photo', file);
+            const text = messageInput.value.trim();
+            if (text) formData.append('text', text);
+            
+            // Show user message with thumbnail
+            const objectUrl = URL.createObjectURL(file);
+            addMessage('user', text);
+            const lastBubble = chatContainer.lastElementChild.querySelector('.bubble');
+            const img = document.createElement('img');
+            img.src = objectUrl;
+            lastBubble.appendChild(img);
+            
+            showTypingIndicator();
+            
+            try {
+                const response = await fetch('/api/photo', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) throw new Error('Network error');
+                const data = await response.json();
+                
+                hideTypingIndicator();
+                addMessage('coach', data.reply);
+            } catch (error) {
+                hideTypingIndicator();
+                addMessage('coach', '网络打了个盹,再试一次');
+            }
+        }
+
+        // Typing indicator
+        function showTypingIndicator() {
+            typingIndicator.style.display = 'flex';
+            scrollToBottom();
+        }
+
+        function hideTypingIndicator() {
+            typingIndicator.style.display = 'none';
+        }
+
+        // Scroll to bottom
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Login functions
+        function showLoginOverlay() {
+            loginOverlay.classList.add('active');
+            passphraseInput.focus();
+        }
+
+        function hideLoginOverlay() {
+            loginOverlay.classList.remove('active');
+            errorMessage.textContent = '';
+            passphraseInput.value = '';
+        }
+
+        async function handleLogin() {
+            const passphrase = passphraseInput.value.trim();
+            if (!passphrase) return;
+            
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ passphrase })
+                });
+                
+                if (response.ok) {
+                    hideLoginOverlay();
+                    init();
+                } else {
+                    showError('口令不对');
+                    loginOverlay.querySelector('.login-panel').classList.add('shake');
+                    setTimeout(() => {
+                        loginOverlay.querySelector('.login-panel').classList.remove('shake');
+                    }, 500);
+                }
+            } catch (error) {
+                showError('网络错误');
+            }
+        }
+
+        function showError(msg) {
+            errorMessage.textContent = msg;
+        }
+
+        // Event Listeners
+        sendBtn.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        photoBtn.addEventListener('click', () => photoInput.click());
+        photoInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) sendPhoto(file);
+        });
+
+        briefToggle.addEventListener('click', () => {
+            briefToggle.classList.toggle('expanded');
+            briefContent.classList.toggle('expanded');
+        });
+
+        loginBtn.addEventListener('click', handleLogin);
+        passphraseInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleLogin();
+        });
+
+        // Start app
+        init();
+    </script>
+</body>
+</html>
