@@ -1,0 +1,12 @@
+{
+  "name": "AI Fitness Coach",
+  "user": "ubuntu",
+  "install": "bash .cursor/install.sh",
+  "terminals": [
+    {
+      "name": "coach-app",
+      "command": "app/.venv/bin/python app/server.py"
+    }
+  ],
+  "ports": [8899]
+}
